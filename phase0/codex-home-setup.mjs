@@ -20,9 +20,11 @@ if (process.argv.includes("--clean")) {
 }
 const PORT = Number(process.env.FMA_PORT || 47830);
 const TOKEN = process.env.FMA_TOKEN || "sandbox-token";
+// FMA_CODEX_QUERY=1 : hooks identiques à ceux de l'app (?agent=codex), pour tester avec le vrai serveur
+const QUERY = process.env.FMA_CODEX_QUERY ? "?agent=codex" : "";
 const curl = process.platform === "win32" ? "curl.exe" : "curl";
 const relay = (route) =>
-  `${curl} -s --connect-timeout 0.5 -m 600 -X POST -H "Content-Type: application/json" -H "X-FMA-Token: ${TOKEN}" --data-binary "@-" http://127.0.0.1:${PORT}${route}; exit 0`;
+  `${curl} -s --connect-timeout 0.5 -m 600 -X POST -H "Content-Type: application/json" -H "X-FMA-Token: ${TOKEN}" --data-binary "@-" "http://127.0.0.1:${PORT}${route}${QUERY}"; exit 0`;
 const h = (route, timeout) => [{ hooks: [{ type: "command", command: relay(route), timeout }] }];
 
 fs.mkdirSync(home, { recursive: true });

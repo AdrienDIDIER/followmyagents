@@ -28,6 +28,7 @@ import {
   titleFromPrompt,
   truncate,
 } from "./describe";
+import { codexAutoReview } from "./codex-mode";
 import { flashText, permissionResponse, questionResponse } from "./responses";
 
 export type HookInput = Record<string, any> & { session_id?: string; hook_event_name?: string };
@@ -498,6 +499,8 @@ export class SessionStore {
     if (ev.tool_name === "AskUserQuestion") return this.openQuestion(ev, "permission");
     const s = this.ensureSession(ev);
     if (!s) return null;
+    // « Approve for me » : le relecteur automatique de Codex décide, l'app n'intercepte pas
+    if (s.agent === "codex" && codexAutoReview(ev.transcript_path)) return null;
     const input: Record<string, unknown> = ev.tool_input && typeof ev.tool_input === "object" ? ev.tool_input : {};
     const suggestions: PermissionSuggestion[] = Array.isArray(ev.permission_suggestions) ? ev.permission_suggestions : [];
     const { headline, detail } = describePermission(ev.tool_name ?? "", input);

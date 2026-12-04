@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { SessionStore, parseTaskNotification, projectKeyFromTranscript, type ChangeReason } from "../src/main/store";
 import fixture from "./fixtures/background-subagent.json";
@@ -516,6 +519,26 @@ describe("Codex", () => {
     t += 61_000;
     store.tick();
     await expect(result).resolves.toBeNull(); // rend la main au dialogue de VS Code
+  });
+
+  it("mode « Approve for me » (auto-review) : la demande est laissée à Codex, sans panneau", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fma-store-codex-"));
+    try {
+      const rollout = (reviewer: string) => {
+        const f = path.join(dir, `${reviewer}.jsonl`);
+        fs.writeFileSync(f, JSON.stringify({ type: "turn_context", payload: { approvals_reviewer: reviewer } }) + "\n");
+        return f;
+      };
+      const req = (transcript_path: string, agent = "codex", sid = "cx") =>
+        store.openPermission({ ...base(sid), transcript_path, hook_event_name: "PermissionRequest", _agent: agent, tool_name: "Bash", tool_input: { command: "npm test" } });
+      expect(req(rollout("auto_review"))).toBeNull();
+      expect(store.getPendings()).toHaveLength(0);
+      expect(req(rollout("user"))).not.toBeNull();
+      // jamais pour Claude Code
+      expect(req(rollout("auto_review"), "claude", "cl")).not.toBeNull();
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 

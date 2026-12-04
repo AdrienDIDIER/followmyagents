@@ -170,3 +170,10 @@ Format : **choix** · alternatives · raison.
   - Sans les secrets, la build reste ad hoc, comme avant.
 - **Effet** : après une dernière réautorisation (la 1re version signée change d'identité une fois), les autorisations macOS tiennent d'une mise à jour à l'autre. **Validé sur le Mac de l'utilisateur** : mise à jour 0.3.3 → 0.3.4 sans rien refaire, `accessibility: true` (2026-11-20).
 - Gatekeeper : sans notarisation Apple, le 1er lancement d'un `.dmg` téléchargé demande toujours « Ouvrir quand même » ; les mises à jour faites par l'app ne sont pas concernées.
+
+## D30 — Codex « Approve for me » (Auto-review) : l'app n'intercepte pas (diagnostic utilisateur)
+- **Constat** (2026-12-04, Codex 0.173, vérifié en conditions réelles) : en mode « Approve for me » de l'extension Codex (`approvals_reviewer = "auto_review"`), Codex appelle **quand même** le hook `PermissionRequest`, **avant** son relecteur automatique. L'app gardait la demande et ouvrait le panneau : il fallait tout autoriser à la main.
+- Le hook ne dit pas quel mode est actif : `permission_mode` vaut `"default"` dans les deux modes.
+- **Choix** : pour une demande Codex, l'app lit `approvals_reviewer` dans le dernier `turn_context` du transcript (`transcript_path`, écrit en début de tour, donc avant la demande). `auto_review` (ou l'ancien nom `guardian_subagent`) → réponse vide immédiate : l'auto-review de Codex décide, sans panneau (`src/main/codex-mode.ts`). Le changement de mode en cours de conversation est pris en compte au tour suivant.
+- **Limite** : quand l'auto-review décide de demander à l'utilisateur, la question n'apparaît que dans VS Code (Codex ne rappelle pas le hook).
+- Vérifié : auto_review → aucune demande dans l'app, commande exécutée ; mode normal → la demande s'affiche comme avant. Outillage : `REVIEWER=auto_review node phase0/codex-app-host.mjs …` et `FMA_CODEX_QUERY=1 node phase0/codex-home-setup.mjs` (hooks identiques à ceux de l'app).

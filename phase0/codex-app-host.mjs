@@ -123,6 +123,7 @@ function onNotification(m) {
     cwd: path.join(root, "sandbox"),
     approvalPolicy: "on-request",
     sandbox: "read-only",
+    ...(process.env.REVIEWER ? { approvalsReviewer: process.env.REVIEWER } : {}),
     model: process.env.CODEX_MODEL || "gpt-5.6-luna",
   });
   threadId = th.thread?.id;
